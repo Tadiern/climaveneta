@@ -35,6 +35,7 @@ from .const import (
     CLIMAVENETA_DEAD_ZONE_CENTER,
     CLIMAVENETA_DEAD_ZONE_RANGE,
     CLIMAVENETA_EXCHANGER_TEMPERATURE,
+    CLIMAVENETA_FAN_MODE,
     CLIMAVENETA_FAN_SPEED_RPM,
     CLIMAVENETA_HEATER_PRESENT,
     CLIMAVENETA_HVAC_STATUS,
@@ -182,6 +183,7 @@ class ClimavenetaCoordinator(DataUpdateCoordinator[None]):
         self.data_readbacks[CLIMAVENETA_HVAC_STATUS] = (
             self.api.get_hvac_action()
         )
+        self.data_readbacks[CLIMAVENETA_FAN_MODE] = self.api.get_fan_mode()
 
         # iMXW diagnostic registers (0x1022-0x102B)
         if self.device_type == CLIMAVENETA_IMXW:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from homeassistant.components.climate import FAN_AUTO, FAN_HIGH, FAN_LOW, FAN_MEDIUM
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -28,6 +29,7 @@ from .const import (
     CLIMAVENETA_DEAD_ZONE_CENTER,
     CLIMAVENETA_DEAD_ZONE_RANGE,
     CLIMAVENETA_EXCHANGER_TEMPERATURE,
+    CLIMAVENETA_FAN_MODE,
     CLIMAVENETA_HVAC_STATUS,
     CLIMAVENETA_ILIFE2,
     CLIMAVENETA_IMXW,
@@ -52,9 +54,21 @@ from .pyclimaveneta import (
     CV_ACTION_HEATING,
     CV_ACTION_IDLE,
     CV_ACTION_OFF,
+    CV_FAN_AUTO,
+    CV_FAN_HIGH,
+    CV_FAN_LOW,
+    CV_FAN_MEDIUM,
 )
 
 HVAC_STATUS_OPTIONS = ["off", "idle", "fan", "cooling", "heating"]
+FAN_MODE_OPTIONS = [FAN_AUTO, FAN_LOW, FAN_MEDIUM, FAN_HIGH]
+
+FAN_MODE_TO_STRING = {
+    CV_FAN_AUTO: FAN_AUTO,
+    CV_FAN_LOW: FAN_LOW,
+    CV_FAN_MEDIUM: FAN_MEDIUM,
+    CV_FAN_HIGH: FAN_HIGH,
+}
 
 HVAC_ACTION_TO_STRING = {
     CV_ACTION_OFF: "off",
@@ -302,6 +316,7 @@ async def async_setup_entry(
 
     # Add HVAC status sensor for all device types
     entities.append(ClimavenetaHvacStatusSensor(coordinator))
+    entities.append(ClimavenetaFanModeSensor(coordinator))
 
     async_add_entities(entities)
 
@@ -395,4 +410,34 @@ class ClimavenetaHvacStatusSensor(CoordinatorEntity[ClimavenetaCoordinator], Sen
         except KeyError:
             self._attr_native_value = "off"
 
+        self.async_write_ha_state()
+
+
+class ClimavenetaFanModeSensor(CoordinatorEntity[ClimavenetaCoordinator], SensorEntity):
+    """Sensor showing the configured fan speed mode."""
+
+    _attr_has_entity_name = True
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = FAN_MODE_OPTIONS
+
+    def __init__(self, coordinator: ClimavenetaCoordinator) -> None:
+        """Initialize the fan mode sensor."""
+        super().__init__(coordinator)
+        self.coordinator = coordinator
+        self._attr_name = "Fan Speed Set"
+        self._attr_device_info = coordinator.device_info
+        self._attr_unique_id = (
+            f"{coordinator.hub!s}_{CLIMAVENETA_FAN_MODE}_{coordinator.slave_id!s}"
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the configured fan speed mode."""
+        fan_mode = self.coordinator.data_readbacks.get(CLIMAVENETA_FAN_MODE)
+        return FAN_MODE_TO_STRING.get(fan_mode)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Update state from the coordinator."""
+        self._attr_native_value = self.native_value
         self.async_write_ha_state()

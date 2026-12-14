@@ -67,9 +67,14 @@ bits, no parity, 1 stop bit (8N1)**. Each fancoil must use a different slave ID.
 2. Search for **Climaveneta**
 3. Enter:
    - **Serial device path** (e.g. `/dev/ttyAMA0`)
-   - **Modbus slave ID** (1–255)
+   - **Modbus slave ID** (1–255; use the ID configured on the fancoil)
    - **Fancoil model** (i-MXW or iLife2)
    - **Name** for the device
+
+The integration uses Home Assistant's shared Modbus connection automatically.
+Do not add a separate Modbus YAML hub for the same serial device. If multiple
+Climaveneta devices share one RS-485 adapter, configure each device with the
+same serial path and line settings and use a different slave ID for each one.
 
 ## Upgrading from an earlier release
 
@@ -98,6 +103,7 @@ until Home Assistant has been upgraded.
 |--------|:-----:|:------:|------|
 | Actual Temperature | ✓ | ✓ | °C |
 | Water Temperature | ✓ | ✓ | °C |
+| Fan Speed Set | ✓ | ✓ | Auto / Low / Medium / High |
 | Real Setpoint | | ✓ | °C |
 | Motor Speed Set | | ✓ | — |
 | Min/Max Fan Voltage (winter/summer) | ✓ | | V |

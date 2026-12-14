@@ -108,6 +108,7 @@ CLIMAVENETA_ANTISTRAT_TIME_WINTER = "antistrat_time_winter"
 CLIMAVENETA_OFFSET_NTC_ETN = "offset_ntc_etn"
 CLIMAVENETA_T2_TEMPERATURE = "t2_temperature"
 CLIMAVENETA_HVAC_STATUS = "hvac_status"
+CLIMAVENETA_FAN_MODE = "fan_mode"
 
 """ iMXW dip switch configuration (0x1005-0x1006) """
 CLIMAVENETA_CONTINUOUS_VENTILATION = "continuous_ventilation"

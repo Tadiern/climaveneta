@@ -17,6 +17,7 @@ from custom_components.climaveneta.const import (
     CLIMAVENETA_ANALOG_OUTPUT,
     CLIMAVENETA_CONTINUOUS_VENTILATION,
     CLIMAVENETA_EXCHANGER_TEMPERATURE,
+    CLIMAVENETA_FAN_MODE,
     CLIMAVENETA_FAN_SPEED_RPM,
     CLIMAVENETA_HEATER_PRESENT,
     CLIMAVENETA_HVAC_STATUS,
@@ -63,6 +64,7 @@ def _make_mock_api():
     mock_api.get_machine_slave = MagicMock(return_value=False)
     mock_api.get_exchanger_temperature = MagicMock(return_value=25.0)
     mock_api.get_fan_speed_rpm = MagicMock(return_value=800)
+    mock_api.get_fan_mode = MagicMock(return_value=2)
     mock_api.get_boiler_water_relay_on_off = MagicMock(return_value=True)
     mock_api.get_current_temp = MagicMock(return_value=21.5)
     mock_api.get_target_temp = MagicMock(return_value=22.0)
@@ -109,6 +111,7 @@ async def test_update_data_imxw(mocker):
     # Common readbacks
     assert coord.data_readbacks[CLIMAVENETA_EXCHANGER_TEMPERATURE] == 25.0
     assert coord.data_readbacks[CLIMAVENETA_FAN_SPEED_RPM] == 800
+    assert coord.data_readbacks[CLIMAVENETA_FAN_MODE] == 2
     assert coord.data_readbacks[CLIMAVENETA_PUMP_RELAY] is True
     assert coord.data_readbacks[CLIMAVENETA_ACTUAL_TEMPERATURE] == 21.5
     assert coord.data_readbacks[CLIMAVENETA_HVAC_STATUS] == 4
@@ -151,6 +154,7 @@ async def test_update_data_ilife2(mocker):
     assert coord.data_readbacks[CLIMAVENETA_EXCHANGER_TEMPERATURE] == 25.0
     assert coord.data_readbacks[CLIMAVENETA_PUMP_RELAY] is True
     assert coord.data_readbacks[CLIMAVENETA_HVAC_STATUS] == 4
+    assert coord.data_readbacks[CLIMAVENETA_FAN_MODE] == 2
 
     # iLife2-only readbacks
     assert coord.data_readbacks[CLIMAVENETA_REAL_SETPOINT] == 22.0

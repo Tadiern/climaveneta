@@ -23,6 +23,7 @@ from custom_components.climaveneta.const import (
     CLIMAVENETA_ANTISTRAT_WAIT_TIME,
     CLIMAVENETA_CONTINUOUS_VENTILATION,
     CLIMAVENETA_EXCHANGER_TEMPERATURE,
+    CLIMAVENETA_FAN_MODE,
     CLIMAVENETA_HEATER_PRESENT,
     CLIMAVENETA_HVAC_STATUS,
     CLIMAVENETA_MACHINE_SLAVE,
@@ -49,10 +50,12 @@ from custom_components.climaveneta.pyclimaveneta import (
     CV_ACTION_OFF,
 )
 from custom_components.climaveneta.sensor import (
+    FAN_MODE_OPTIONS,
     HVAC_ACTION_TO_STRING,
     HVAC_STATUS_OPTIONS,
     ILIFE2_SENSOR_TYPES,
     IMXW_SENSOR_TYPES,
+    ClimavenetaFanModeSensor,
     ClimavenetaHvacStatusSensor,
     ClimavenetaSensor,
     ClimavenetaSensorEntityDescription,
@@ -257,6 +260,34 @@ class TestClimavenetaHvacStatusSensor:
         sensor.async_write_ha_state = MagicMock()
         sensor._handle_coordinator_update()
         assert sensor._attr_native_value == "off"
+
+
+class TestClimavenetaFanModeSensor:
+    """Tests for the historical fan mode sensor."""
+
+    def _make_fan_mode_sensor(self):
+        coord = _mock_coordinator()
+        with patch.object(ClimavenetaFanModeSensor, "__init__", lambda self, *a, **kw: None):
+            sensor = ClimavenetaFanModeSensor.__new__(ClimavenetaFanModeSensor)
+        sensor.coordinator = coord
+        sensor._attr_options = FAN_MODE_OPTIONS
+        return sensor
+
+    @pytest.mark.parametrize("mode,expected", [(0, "auto"), (1, "low"), (2, "medium"), (3, "high")])
+    def test_native_value(self, mode, expected):
+        sensor = self._make_fan_mode_sensor()
+        sensor.coordinator.data_readbacks[CLIMAVENETA_FAN_MODE] = mode
+        assert sensor.native_value == expected
+
+    def test_handle_coordinator_update(self):
+        sensor = self._make_fan_mode_sensor()
+        sensor.async_write_ha_state = MagicMock()
+        sensor.coordinator.data_readbacks[CLIMAVENETA_FAN_MODE] = 3
+
+        sensor._handle_coordinator_update()
+
+        assert sensor._attr_native_value == "high"
+        sensor.async_write_ha_state.assert_called_once()
 
     def test_hvac_status_options(self):
         assert HVAC_STATUS_OPTIONS == ["off", "idle", "fan", "cooling", "heating"]
