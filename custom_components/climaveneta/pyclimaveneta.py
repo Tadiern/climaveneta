@@ -585,9 +585,9 @@ class ClimavenetaAPI:
                 if (self._data_modbus["program_register"] & 0b111) == 0b000:
                     self._data_modbus["fan_mode"] = CV_FAN_AUTO
                 elif (self._data_modbus["program_register"] & 0b111) == 0b001:
-                    self._data_modbus["fan_mode"] = CV_FAN_LOW
-                elif (self._data_modbus["program_register"] & 0b111) == 0b010:
                     self._data_modbus["fan_mode"] = CV_FAN_MEDIUM
+                elif (self._data_modbus["program_register"] & 0b111) == 0b010:
+                    self._data_modbus["fan_mode"] = CV_FAN_LOW
                 elif (self._data_modbus["program_register"] & 0b111) == 0b011:
                     self._data_modbus["fan_mode"] = CV_FAN_HIGH
                 else:
@@ -910,15 +910,20 @@ class ClimavenetaAPI:
         if fan_mode in (CV_FAN_AUTO, CV_FAN_LOW, CV_FAN_MEDIUM, CV_FAN_HIGH):
             if self._unit_type == CLIMAVENETA_IMXW:
                 reg_address = IMXW_STATE_WRITE_FAN_SPEED_REGISTER
+                register_fan_mode = fan_mode
             else:
                 reg_address = ILIFE_STATE_READ_PROGRAM_REGISTER
+                register_fan_mode = {
+                    CV_FAN_AUTO: CV_FAN_AUTO,
+                    CV_FAN_LOW: CV_FAN_MEDIUM,
+                    CV_FAN_MEDIUM: CV_FAN_LOW,
+                    CV_FAN_HIGH: CV_FAN_HIGH,
+                }[fan_mode]
                 if self._data_modbus["on_off"] == CV_MODE_OFF:
-                    fan_mode = fan_mode + (
-                        1 << 7
-                    )  # keep it powered off (standby) if fan mode is set when off.
+                    register_fan_mode += 1 << 7  # Keep the unit in standby.
 
             if self._data_modbus["fan_mode"] != fan_mode:
-                await self._write_modbus_register(reg_address, fan_mode)
+                await self._write_modbus_register(reg_address, register_fan_mode)
                 self._data_modbus["fan_mode"] = fan_mode
 
     async def set_hvac_mode(self, hvac_mode):

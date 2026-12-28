@@ -477,18 +477,18 @@ class TestIlife2UpdateLogic:
         assert api.get_hvac_action() == CV_ACTION_IDLE
 
     @pytest.mark.asyncio
-    async def test_ilife2_fan_speed_low(self):
+    async def test_ilife2_silent_fan_speed_maps_to_medium(self):
         api = _make_api("ilife2")
         values = [220, 200, 300, 850, 0, 0b001, 0, 0, 0]
         await self._run_update(api, values)
-        assert api.get_fan_mode() == CV_FAN_LOW
+        assert api.get_fan_mode() == CV_FAN_MEDIUM
 
     @pytest.mark.asyncio
-    async def test_ilife2_fan_speed_medium(self):
+    async def test_ilife2_night_fan_speed_maps_to_low(self):
         api = _make_api("ilife2")
         values = [220, 200, 300, 850, 0, 0b010, 0, 0, 0]
         await self._run_update(api, values)
-        assert api.get_fan_mode() == CV_FAN_MEDIUM
+        assert api.get_fan_mode() == CV_FAN_LOW
 
     @pytest.mark.asyncio
     async def test_ilife2_fan_speed_high(self):
@@ -580,6 +580,27 @@ class TestSetters:
         await api.set_fan_speed(CV_FAN_HIGH)
         api._write_modbus_register.assert_not_awaited()
 
+    @pytest.mark.parametrize(
+        ("fan_mode", "register_value"),
+        [
+            (CV_FAN_AUTO, 0b000),
+            (CV_FAN_LOW, 0b010),
+            (CV_FAN_MEDIUM, 0b001),
+            (CV_FAN_HIGH, 0b011),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_set_fan_speed_ilife2(self, fan_mode, register_value):
+        api = _make_api("ilife2")
+        api._data_modbus["on_off"] = CV_MODE_ON
+        api._data_modbus["fan_mode"] = CV_FAN_HIGH if fan_mode != CV_FAN_HIGH else CV_FAN_LOW
+        api._write_modbus_register = AsyncMock()
+
+        await api.set_fan_speed(fan_mode)
+
+        assert api._write_modbus_register.call_args.args[1] == register_value
+        assert api._data_modbus["fan_mode"] == fan_mode
+
     @pytest.mark.asyncio
     async def test_set_fan_speed_ilife2_while_off(self):
         api = _make_api("ilife2")
@@ -587,9 +608,8 @@ class TestSetters:
         api._data_modbus["fan_mode"] = CV_FAN_AUTO
         api._write_modbus_register = AsyncMock()
         await api.set_fan_speed(CV_FAN_LOW)
-        # Fan mode when off gets bit 7 set
         call_args = api._write_modbus_register.call_args
-        assert call_args[0][1] == CV_FAN_LOW + (1 << 7)
+        assert call_args[0][1] == 0b010 + (1 << 7)
 
     @pytest.mark.asyncio
     async def test_set_hvac_mode_imxw_off(self):
